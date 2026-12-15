@@ -8,7 +8,7 @@ A mechanical Web Component library powered by a redstone simulation engine. Foll
 npm install @erovelli/redstone
 ```
 
-Commit your lockfile for reproducible builds. For an exact version, use `npm install --save-exact @erovelli/redstone@0.1.0`.
+Commit your lockfile for reproducible builds. For an exact version, use `npm install --save-exact @erovelli/redstone@0.1.1`.
 
 Import `@erovelli/redstone/ui` once in the browser entry point. In Astro, put the import in a plain script in a shared layout, outside the server frontmatter.
 
@@ -27,7 +27,7 @@ Import `@erovelli/redstone/ui` once in the browser entry point. In Astro, put th
 For plain HTML, load a pinned browser bundle from jsDelivr.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@erovelli/redstone@0.1.0/dist/redstone-ui.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@erovelli/redstone@0.1.1/dist/redstone-ui.js"></script>
 ```
 
 ## Self-host the browser script

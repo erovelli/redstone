@@ -1,6 +1,6 @@
 {
   "name": "@erovelli/redstone",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Web Components powered by a 3D redstone tick engine, with a catalogue of tested contraptions.",
   "main": "src/catalogue.js",
   "exports": {
