@@ -1,0 +1,126 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redstone browser tests</title>
+<redstone-nav muted current="#a"><a href="#a">A</a><a href="#b">B</a></redstone-nav>
+<redstone-switch checked></redstone-switch>
+<redstone-switch disabled></redstone-switch>
+<output>Running</output>
+<script>
+const result = document.querySelector('output');
+window.onerror = message => result.textContent = 'FAIL ' + message;
+// Advance the component clock deterministically, including on background CI tabs.
+const frames = new Map();
+let id = 0, now = performance.now();
+window.requestAnimationFrame = callback => { frames.set(++id, callback); return id; };
+window.cancelAnimationFrame = key => frames.delete(key);
+function advance(ticks){
+  for (let i=0; i<ticks; i++){
+    now += 100;
+    const callbacks = [...frames.values()];
+    frames.clear();
+    callbacks.forEach(callback => callback(now));
+  }
+}
+const motion = {matches:false};
+window.matchMedia = () => motion;
+</script>
+<script src="../dist/redstone-ui.js"></script>
+<script>
+function check(ok, message){ if (!ok) throw Error(message); }
+const nav = document.querySelector('redstone-nav');
+const [power, disabled] = document.querySelectorAll('redstone-switch');
+const pad = i => nav.shadowRoot.querySelectorAll('a')[i];
+const button = el => el.shadowRoot.querySelector('button');
+check(!window.RS && !window.RSR && !window.Logic, 'private bundle');
+let changes = 0;
+power.onchange = () => changes++;
+check(button(power).getAttribute('aria-checked') === 'true', 'initial lamp');
+button(power).click();
+button(disabled).click();
+check(changes === 1 && !power.checked && !disabled.checked && button(power).getAttribute('aria-checked') === 'false', 'switch');
+check(pad(0).matches('[aria-current=page]'), 'current link');
+const routes = [];
+nav.addEventListener('redstone-navigate', e => {
+  routes.push(e.detail.href);
+  e.preventDefault();
+});
+pad(1).click();
+pad(0).click();
+advance(3);
+check(!routes.length && pad(1).matches('.launching'), 'wait for launch');
+advance(65);
+check(routes.join() === '#b' && !location.hash && !pad(1).matches('.launching'), 'landing and restock');
+pad(0).click();
+nav.cancel();
+advance(65);
+check(routes.length === 1, 'cancel');
+pad(1).click();
+advance(65);
+check(routes.join() === '#b,#b', 'repeat launch');
+nav.remove();
+check(!frames.size, 'disconnect');
+document.body.append(nav);
+const idleFrames = frames.size;
+const carousel = document.createElement('redstone-carousel');
+carousel.innerHTML = '<article>A</article><article>B</article><article>C</article>';
+document.body.append(carousel);
+carousel.paused = true;
+let slides = 0;
+carousel.onchange = () => slides++;
+carousel.next();
+carousel.next();
+for (let t=0;t<13;t++) carousel.step();
+check(carousel.index===0 && carousel.busy && !slides, 'wait for the shuttle to dock');
+for (let t=0;t<3;t++) carousel.step();
+check(carousel.index===1 && !carousel.busy && slides===1, 'shuttle arrival');
+carousel.paused = false;
+carousel.previous();
+advance(21);
+check(carousel.index===0 && slides===2, 'shuttle return');
+carousel.next();
+carousel.remove();
+check(frames.size===idleFrames, 'stop detached shuttle');
+document.body.append(carousel);
+const panel = document.createElement('redstone-panel');
+panel.textContent = 'Details';
+document.body.append(panel);
+const content = panel.shadowRoot.querySelector('#content');
+panel.paused = true;
+button(panel).click();
+for (let t=0;t<10;t++) panel.step();
+check(content.hidden && panel.busy, 'wait for piston clearance');
+panel.step();
+check(!content.hidden && !panel.busy, 'three piston banks clear');
+panel.paused = false;
+panel.open = false;
+panel.open = true;
+advance(32);
+check(!content.hidden && !panel.busy, 'queued reversal');
+panel.open = false;
+advance(16);
+check(content.hidden && !panel.busy, 'flush close');
+const progress = document.createElement('redstone-progress');
+document.body.append(progress);
+progress.max = 45;
+progress.value = 18;
+check(progress.signal===6, 'scaled comparator output');
+progress.value = 100;
+check(progress.value===45 && progress.signal===15, 'limit signal');
+motion.matches = true;
+carousel.previous();
+panel.open = true;
+check(carousel.index===2 && !content.hidden && !carousel.busy && !panel.busy, 'reduced motion runs the circuit synchronously');
+
+pad(0).click();
+check(routes.join() === '#b,#b,#a', 'reconnect and reduced motion');
+const other = document.createElement('redstone-nav');
+other.innerHTML = '<a href="#native">Native</a>';
+document.body.append(other);
+other.shadowRoot.querySelector('a').click();
+check(location.hash === '#native', 'native navigation');
+nav.firstElementChild.textContent = '<em>Text</em>';
+queueMicrotask(() => {
+  check(pad(0).textContent === '<em>Text</em>' && !pad(0).querySelector('em'), 'label update');
+  if (result.textContent === 'Running') result.textContent = 'PASS';
+});
+</script>

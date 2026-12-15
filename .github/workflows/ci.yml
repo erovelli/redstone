@@ -1,34 +1,58 @@
-name: test, build, deploy
+name: Test, deploy and release
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: redstone-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Test every catalogue entry
-        run: node test/run.js
-      - name: Build single-file pages
+          node-version: 24
+      - name: Check release version
+        if: github.ref_type == 'tag'
         run: |
-          python3 build.py
-          cp dist/catalogue.html dist/index.html
+          version=$(node -p "require('./package.json').version")
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected a stable tag matching package.json (v$version)"
+            exit 1
+          fi
+      - name: Test every catalogue entry
+        run: npm test
+      - name: Build and verify the installable package
+        run: |
+          npm run build
+          npm run test:package
+      - name: Test Web Components
+        run: |
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/test/components.html" > "$RUNNER_TEMP/components.html"
+          grep '<output>PASS</output>' "$RUNNER_TEMP/components.html" || { grep '<output>' "$RUNNER_TEMP/components.html"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+      - name: Prepare Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: cp dist/catalogue.html dist/index.html
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
@@ -36,9 +60,55 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  publish:
+    if: github.repository == 'erovelli/redstone' && github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Publish the verified archive to npm via OIDC
+        working-directory: release
+        run: |
+          sha256sum --check SHA256SUMS
+          npm publish ./redstone.tgz --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Publish tested files to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum --check SHA256SUMS
+          notes=$(printf 'Install with `npm install @erovelli/redstone@%s` and add `import "@erovelli/redstone/ui"` to your browser entry point.' "${GITHUB_REF_NAME#v}")
+          gh release create "$GITHUB_REF_NAME" redstone.tgz redstone-ui.js redstone.js SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Redstone $GITHUB_REF_NAME" \
+            --notes "$notes" --generate-notes

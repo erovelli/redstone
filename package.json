@@ -1,18 +1,34 @@
 {
-  "name": "redstone",
+  "name": "@erovelli/redstone",
   "version": "0.1.0",
-  "private": true,
-  "description": "A 3D redstone tick engine with a catalogue of tested, parametric contraptions and a browser test bench.",
+  "description": "Web Components powered by a 3D redstone tick engine, with a catalogue of tested contraptions.",
   "main": "src/catalogue.js",
   "exports": {
     ".": "./src/catalogue.js",
-    "./engine": "./src/engine.js"
+    "./engine": "./src/engine.js",
+    "./ui": "./dist/redstone-ui.js"
   },
   "scripts": {
     "test": "node test/run.js",
-    "build": "python3 build.py"
+    "build": "python3 build.py",
+    "prepack": "npm run build",
+    "test:package": "node test/package.js"
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "files": [
+    "src",
+    "dist/redstone-ui.js",
+    "dist/redstone.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erovelli/redstone.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "license": "UNLICENSED"
 }

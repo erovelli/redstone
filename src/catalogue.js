@@ -4,6 +4,7 @@ const N = typeof module!=='undefined';
 const RS = N ? require('./engine.js') : window.RS;
 const Lg = N ? require('./contraptions/logic.js') : window.Logic;
 const Sc = N ? require('./contraptions/scenes.js') : window.Scenes;
+const { buildShuttle } = N ? require('./contraptions/shuttle.js') : window;
 const { buildDoor } = N ? require('./contraptions/door.js') : window;
 const { buildHidden } = N ? require('./contraptions/hidden.js') : window;
 const { buildPlaque } = N ? require('./contraptions/plaque.js') : window;
@@ -170,6 +171,34 @@ const entries = [
   tests:[ T('reveals while pressed, recovers after', () => { const c=Sc.contact(12), w=c.world; w.run(4); const a=c.covers.every(b=>b.z===1); c.plate.on=true; w.run(6); const b=c.covers.every(b=>b.z===0); c.plate.on=false; w.run(6); return a && b && c.covers.every(b=>b.z===1); }),
           T('timing: revealed at +3', () => { const c=Sc.contact(10), w=c.world; w.run(4); c.plate.on=true; return first(w,()=>c.covers.every(b=>b.z===0))===3; }) ] },
 
+{ id:'shuttle', name:'Carousel shuttle', category:'Flying machines',
+  summary:'A horizontal flying machine shuttles four blocks between obsidian stops. Each lever change sends one pulse to both stations.',
+  inputs:['lever'], outputs:['observer positions'], timing:'First push at +3, docked at +14, settled at +16.',
+  notes:['The repeater feeds both stations through simulated buried links. Only one piston starts beside a station.',
+    'The two observers face outward. When one moves, it pulses the piston behind it.',
+    'The carousel maps the midpoint between observers to one slide of HTML. Both directions use the same shuttle.'],
+  controls:[{kind:'lever',io:'lever',label:'Dispatch'}],
+  build:() => { const g=buildShuttle(); g.io={lever:g.lever}; return g; },
+  monitor:g=>({'west observer':g.left.x,'east observer':g.right.x,'dock':g.docked(0)?'west':g.docked(4)?'east':'in transit'}),
+  tests:[
+    T('four blocks each way, exact return after three round trips',()=>{
+      const g=buildShuttle(), w=g.world;
+      w.run(5);
+      const home=snapIn(w,()=>true);
+      for (let i=0;i<6;i++){
+        g.lever.on=!g.lever.on;
+        if (first(w,()=>g.docked(g.lever.on?4:0))!==14) return false;
+        w.run(2);
+        if (w.ev.length || (!g.lever.on && snapIn(w,()=>true)!==home)) return false;
+      }
+      return true;
+    }),
+    T('no pulse reaches the machine with the station links disconnected',()=>{
+      const g=buildShuttle();
+      g.world.floor.length=0; g.world.run(5); g.lever.on=true; g.world.run(24);
+      return g.docked(0);
+    })
+  ] },
 { id:'flying-machine', monitor:(c) => { let z=1e9; for (const b of c.world.c.values()) if (b.x===0 && (b.y===1||b.y===2) && b.t!=='obsidian') z=Math.min(z,b.z); return { 'height above home': `${z-c.L} blocks` }; }, name:'2-way flying machine', category:'Flying machines',
   summary:'A column that flies itself: 2 sticky pistons, 2 observers, slime or honey, plus cargo. Powering one piston sends it out; powering the other brings it back.',
   inputs:['lever (observer pulse into the wall behind each engine)'], outputs:['column position'], timing:'First move at +8, then 1 block every 3 ticks.',

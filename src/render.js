@@ -5,7 +5,7 @@ const TICK = 100, reduce = matchMedia('(prefers-reduced-motion: reduce)').matche
 let B = 24, lastTick = performance.now();
 const views = [];
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let pal = {}, cache = new Map();
+let pal = {floor:"#e2dccd", line:"#d6cfbe", cavity:"#bdb6a6"}, cache = new Map();
 const readPal = () => { pal = { floor: css('--floor'), line: css('--floor-line'), cavity: css('--cavity') }; cache = new Map(); };
 
 /* ---------- sprites: 16x16 pixel art, cached, scaled with smoothing off ---------- */
@@ -116,7 +116,7 @@ function makeView(stage, scene, opt={}){
   v.front = (x,y,z) => ({ x:(x-x0)*VB+(y+1-y0)*S, y:(z1-z)*VB + (y+1-y0)*T });
   v.plane = (x,y,z) => ({ x:(x-x0)*VB+(y-y0)*S, y:(z1-z+1)*VB + (y-y0)*T });
   v.draw = (now) => {
-    const w = v.world, p = reduce ? 1 : Math.min(1, (now-lastTick)/TICK);
+    const w = v.world, p = reduce ? 1 : Math.min(1, (now-(v.lastTick ?? lastTick))/TICK);
     views.cur = w;
     ctx.clearRect(0,0,W,H);
     if (v.under) v.under(ctx);
@@ -183,7 +183,7 @@ function makeView(stage, scene, opt={}){
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.PI/4); ctx.shadowColor='#5ff3f0'; ctx.shadowBlur=VB*.5; ctx.fillStyle='#bffcfa'; ctx.fillRect(-VB*.12,-VB*.12,VB*.24,VB*.24); ctx.restore(); moving = true; }
     v.anim = moving;
   };
-  views.push(v);
+  if (opt.register !== false) views.push(v);
   return v;
 }
 /* ---------- navigation wall ---------- */
@@ -192,7 +192,7 @@ function makeView(stage, scene, opt={}){
 // drawn on a page overlay with the bench's pearl sprite so it can fly past the wall's edge.
 function makeNavView(stage, L, opt={}){
   const VB = opt.B || 24, T = Math.max(2, Math.round(VB*.14));
-  const v = makeView(stage, L, { B:VB, T, skip:b => b.buried || b.t==='water' || b.t==='button', tint:b => b.t==='rblock' ? .45 : b.y < 0 ? Math.min(.6, -b.y*.2) : 0, entityFilter:() => false });
+  const v = makeView(stage, L, { register:opt.register, B:VB, T, skip:b => b.buried || b.t==='water' || b.t==='button', tint:b => b.t==='rblock' ? .45 : b.y < 0 ? Math.min(.6, -b.y*.2) : 0, entityFilter:() => false });
   const [x0,,y0,,,z1] = L.box, sky = opt.overlay, dpr = Math.min(2, window.devicePixelRatio||1), base = v.draw;
   stage.style.height = '';
   v.nav = true;
@@ -202,10 +202,7 @@ function makeNavView(stage, L, opt={}){
   v.draw = now => {
     base(now);
     if (!sky) return;
-    const sctx = sky.getContext('2d'), p = reduce ? 1 : Math.min(1, (now-lastTick)/TICK);
-    if (sky.width !== innerWidth*dpr || sky.height !== innerHeight*dpr){ sky.width = innerWidth*dpr; sky.height = innerHeight*dpr; sky.style.width = innerWidth+'px'; sky.style.height = innerHeight+'px'; }
-    sctx.setTransform(dpr,0,0,dpr,0,0); sctx.clearRect(0,0,innerWidth,innerHeight);
-    const r = v.ctx.canvas.getBoundingClientRect();
+    const p = reduce ? 1 : Math.min(1, (now-(v.lastTick ?? lastTick))/TICK);
     // Stasis chambers: the water block in front of the wall (the dispenser shows through it), bubbles while the soul
     // sand is under it, the pearl while it is held in stasis, and the button above.
     const ctx = v.ctx, tsec = now/1000, w = v.world;
@@ -234,6 +231,15 @@ function makeNavView(stage, L, opt={}){
     v.anim = true;   // bubbles, water and the floating pearl keep moving
     for (const snd of (L.sounds || [])){ if (snd.seen === undefined){ snd.seen = now; if (opt.onSound) opt.onSound(snd); } }
     if (L.sounds && L.sounds.length > 16) L.sounds.splice(0, L.sounds.length - 4);
+    // Idle chambers only need the wall canvas. Release the viewport buffer between launches.
+    if (opt.overlayActive && !opt.overlayActive()){
+      if (sky.width) sky.width = sky.height = 0;
+      return;
+    }
+    const sctx = sky.getContext('2d');
+    if (sky.width !== Math.round(innerWidth*dpr) || sky.height !== Math.round(innerHeight*dpr)){ sky.width = Math.round(innerWidth*dpr); sky.height = Math.round(innerHeight*dpr); sky.style.width = innerWidth+'px'; sky.style.height = innerHeight+'px'; }
+    sctx.setTransform(dpr,0,0,dpr,0,0); sctx.clearRect(0,0,innerWidth,innerHeight);
+    const r = v.ctx.canvas.getBoundingClientRect();
     // Note particles: every note a cover plays floats up from that block, colored by pitch as in the game.
     for (const n of (L.notes || [])){
       if (n.seen === undefined){ n.seen = now; if (opt.onNote && (n.k === undefined)) opt.onNote(n); }
