@@ -1,6 +1,15 @@
 # Redstone
 
-A mechanical Web Component library powered by a redstone simulation engine. Follow the signal from an input to moving blocks and back to the interface. The same circuits run in the embeddable controls and the browser test bench.
+A mechanical Web Component library powered by a redstone simulation engine. Design and test a physical circuit in the project. Import its interactive animation into a website with one browser script.
+
+## Choose a mode
+
+| Where | How to use it | What runs |
+| --- | --- | --- |
+| Application | Import `@erovelli/redstone/ui` | Five minified Web Components play recorded motion, switch textures, handle input and fire events. No simulation, validation or asset downloads run on the site. |
+| Repository | Run `npm run validate` | The project compares the engine with a temporary Java Edition 26.3 GameTest world, then compares playback with the source mechanisms. GitHub Actions requires these checks before publishing. |
+
+The component gallery uses exactly the same minified script as the npm UI entry. The circuit benches run the live engine so you can change the builds. The npm package also retains the catalogue and `/engine` exports for developers. Importing `/ui` never imports either one.
 
 ## Install from npm
 
@@ -8,7 +17,7 @@ A mechanical Web Component library powered by a redstone simulation engine. Foll
 npm install @erovelli/redstone
 ```
 
-Commit your lockfile for reproducible builds. For an exact version, use `npm install --save-exact @erovelli/redstone@0.1.1`.
+Compiled playback is available starting with 0.2.0. To upgrade from 0.1.x, run `npm install @erovelli/redstone@0.2.0` in your application. Keep the same `/ui` import and commit your lockfile for reproducible builds.
 
 Import `@erovelli/redstone/ui` once in the browser entry point. In Astro, put the import in a plain script in a shared layout, outside the server frontmatter.
 
@@ -24,15 +33,15 @@ Import `@erovelli/redstone/ui` once in the browser entry point. In Astro, put th
 </redstone-nav>
 ```
 
-For plain HTML, load a pinned browser bundle from jsDelivr.
+For plain HTML, pin a published version on jsDelivr.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@erovelli/redstone@0.1.1/dist/redstone-ui.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@erovelli/redstone@0.2.0/dist/redstone-ui.js"></script>
 ```
 
 ## Self-host the browser script
 
-Run `npm run build` in this repository and copy `dist/redstone-ui.js` beside your page. One script registers five elements. It includes the textures, styles, audio synthesis and simulation, with no runtime dependencies or global engine variables.
+After installing the development tools, run `npm run build:ui` and copy `dist/redstone-ui.js` beside your page. One script registers five elements and includes their animations, textures, styles and note playback. It has no runtime dependencies.
 
 ```html
 <script defer src="./redstone-ui.js"></script>
@@ -54,6 +63,30 @@ Run `npm run build` in this repository and copy `dist/redstone-ui.js` beside you
 </script>
 ```
 
+### Inspect any control
+
+Use the controls directly in the [catalogue](https://redstone.erovel.li/) or set these optional properties on any of the five elements. The catalogue built from this checkout is `dist/catalogue.html`.
+
+| API | Behavior |
+| --- | --- |
+| `cutaway` | Shows the machinery or signal readout. |
+| `paused` | Holds the current state until a step or resume. |
+| `step()` | Advances an active mechanism by one redstone tick. |
+| `busy` | Reports whether a transition is pending. |
+| `ticks` | Counts the ticks in the current or most recent transition. |
+
+```js
+const panel = document.querySelector('redstone-panel');
+panel.cutaway = true;
+panel.paused = true;
+panel.open = true;
+panel.step();
+console.log(panel.ticks, panel.busy);
+panel.paused = false;
+```
+
+Switches and progress bars settle synchronously during normal use. Motion-sensitive controls run synchronously under reduced motion. Manual stepping takes precedence when paused.
+
 ### Flying machine carousel
 
 ```html
@@ -66,9 +99,7 @@ Run `npm run build` in this repository and copy `dist/redstone-ui.js` beside you
 
 Each direct child element is one slide. Use the arrow buttons or call `next()` and `previous()`. The selected `index` is zero-based. Listen for `change` when a trip completes. Input is locked while `busy` is true. Changing the list of children resets the shuttle at the west dock.
 
-A lever change pulses both stations through an observer and repeater. Only the docked piston is beside a station. Two outward-facing observers, two sticky pistons and four slime blocks carry the machine between obsidian stops. The first push occurs at tick 3. Both halves arrive at tick 14 and the remaining pulses settle at tick 16.
-
-The shuttle alternates between docks. The requested direction determines which HTML slide enters. The midpoint of the two observers determines how far it moves. HTML adds no weight to the piston load. In the [shuttle builder](src/contraptions/shuttle.js), `world.floor` links stand in for buried wiring. The test suite disconnects those links and checks that the machine stays put.
+The [shuttle](src/contraptions/shuttle.js) sends one pulse to both stations through an observer, stepped dust and repeaters. Only the docked piston is beside a powered station. Two observers, two sticky pistons and four slime blocks move between obsidian stops. The first push is on step 3, both halves arrive on step 21 and the final observer pulse settles on step 24. The midpoint between the observers determines how far the HTML moves.
 
 ### Flush piston disclosure
 
@@ -80,9 +111,7 @@ The shuttle alternates between docks. The requested direction determines which H
 
 Use `open` as a boolean attribute or property. Listen for `toggle` when the mechanism settles. A change requested during motion waits for the current cycle to finish. The content stays hidden until all 28 brick positions are clear through three layers. The slot can expand to accommodate longer content.
 
-Add `cutaway` to expose the mechanism and the three sequencer outputs. P1 pulls the bricks inward, P2 moves them vertically and P3 clears the rear pistons. Closing reverses that order. The [plaque builder](src/contraptions/plaque.js) uses links between the sequencer and piston stations.
-
-Both the carousel and panel accept `paused`. Set it before activation and call `step()` to inspect one redstone tick at a time. Read `ticks` for the current cycle. Without manual stepping, reduced motion runs the same simulation to completion synchronously.
+The [plaque](src/contraptions/plaque.js) uses observer chains, copper bulbs, comparators and delayed repeater paths. Face pistons retract first. Alternating slime and honey carriages then move the bricks and the retracted pistons together. The opening is clear on step 11. The controller waits for the remaining signal to settle on step 13 before showing the slot. Closing takes 15 steps.
 
 ### Comparator progress
 
@@ -90,13 +119,15 @@ Both the carousel and panel accept `paused`. Set it before activation and call `
 <redstone-progress label="Upload" value="30" max="50"></redstone-progress>
 ```
 
-Update `value` and `max` from JavaScript or HTML. The default maximum is 100. The numeric progress remains available to assistive technology. The simulated barrel uses the nearest of 16 fill levels, and the comparator's `signal` ranges from 0 to 15. Each successive dust block loses one level.
+Update `value` and `max` from JavaScript or HTML. The default maximum is 100. The numeric progress remains available to assistive technology. The value selects one of 16 recorded comparator levels. The project checks all 256 transitions using a 27-slot barrel. The component reads the corresponding dust pattern and timing from the recording.
 
 ### Navigation
 
-Each link gets its own chamber. Use short labels to fit the plaques. The wall scales to its container and scrolls horizontally on narrow screens. Links remain usable before the script loads. Editing the links rebuilds the wall and cancels any pending launch.
+Each link gets a [launcher](src/contraptions/launcher.js). Its recording starts with a pearl in stasis and includes the wait for a clear crossing, shutter movement, three note cues, two slime piston strikes and the landing on step 39. The project checks one to six destinations, including every bay in each configuration. Longer menus repeat the verified tile and six pitch combinations. Each activation starts from the same recorded state.
 
-- Normal activation follows the original link when the pearl leaves the viewport. Reduced motion skips the launch and sound. Modified clicks, downloads and links targeting other windows retain browser behavior.
+Use short labels to fit the plaques. The wall scales to its container and scrolls horizontally on narrow screens. Links remain usable before the script loads. Editing the links rebuilds the wall and cancels any pending launch.
+
+- Normal activation follows the original link at the recorded impact. Reduced motion goes straight to the result silently. Modified clicks, downloads and links targeting other windows retain browser behavior.
 - Add `muted` to silence the wall. Set `label` for the navigation landmark. The current link matches the full browser URL by default. Set `current` to a literal link href to override it.
 - For client-side routing, handle the bubbling, cancelable `redstone-navigate` event. Its detail contains the original `link`, raw `href` and zero-based `index`. Call `nav.cancel()` if another action supersedes a pending launch.
 
@@ -112,41 +143,44 @@ nav.addEventListener('redstone-navigate', event => {
 
 ### Switch
 
-Set the accessible name with `label`. The boolean attributes `checked` and `disabled` also work as JavaScript properties. User activation emits a bubbling `change` after the circuit settles. Assigning `checked` updates the lamp silently. Your page decides what the switch controls.
+Set the accessible name with `label`. The boolean attributes `checked` and `disabled` also work as JavaScript properties. User activation emits a bubbling `change` once the lamp settles, including during manual stepping. Assigning `checked` updates the lamp silently. Your page decides what the switch controls.
 
 The elements use Shadow DOM. Customize them with `--redstone-accent`, `--redstone-label-font` and `--redstone-display` on the host.
 
-## Design a mechanical component
-
-1. Build the circuit independently of the DOM. Identify the input, the output and the physical condition for a completed cycle.
-2. Test repeated cycles, timing and failure cases. A broken signal path should prevent the corresponding motion.
-3. Map browser input to the circuit. Drive the display from block positions or signal strength and keep user content in native HTML.
-4. Document any simplified wiring or movement. Give people a way to inspect the mechanism in the catalogue.
-5. Include the builder and its adapter in the UI bundle in `build.py`. Exercise the public element in `test/components.html`, including reduced motion and teardown.
-
 ## Develop and test
 
-Building requires Python 3. The engine tests use Node 18+.
+Use Node 18 or newer and Python 3. Run `npm ci --ignore-scripts` once to install the locked development tools. The live comparison also needs JDK 25. Set `JAVA_HOME` if the JDK is outside your path.
 
-```sh
-npm test
-npm run build
-```
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run local tests and replay the complete scenario set against stored checksums, offline. |
+| `npm run validate` | Run local tests and compare the simulation with a fresh game world. Verify that the results match the reviewed checksums. |
+| `npm run validate:record` | Recreate the checksums after an intentional circuit or validation change. All live comparisons must pass first. Review the diff in `validation/reference.json`. |
+| `npm run build:ui` | Recreate the verified recordings, check playback and compile just the minified UI offline with Node and the locked build tools. |
+| `npm run build` | Regenerate the recordings offline, check their digests and build the standalone UI, complete library and self-contained catalogue. |
+| `npm run test:package` | Install the archive offline and verify the exports, exact compiled bytes and browser import graph. |
 
-Open `dist/catalogue.html` to browse live controls. Press `/` to search by name or mechanism. Each component guide includes copyable HTML, API details and a link to the circuit bench. The navbar preview intercepts navigation to keep you in the gallery. Open `test/components.html` after building to run the browser tests. The other catalogue entries are available through the builder API.
+To try a local build in another application, run `npm run build && npm run test:package` in this checkout. Install the resulting archive in your application with `npm install /path/to/redstone/release/redstone.tgz`.
+
+The live runner fetches the pinned official server archive into a temporary directory, verifies its SHA-256 digest, and starts the GameTest runtime in a disposable world. To supply a cached copy, set `REDSTONE_SERVER_JAR` to the local path to the Java Edition 26.3 server JAR. The same digest check applies. No game files or saved worlds are distributed with this repository.
+
+Open `dist/catalogue.html` for interactive demos. Press `/` to search. Each component guide has copyable HTML, manual stepping and a circuit inspector. In a paused circuit bench, press comma for one 50 ms game tick or period for one 100 ms redstone tick. The browser test dashboard runs the local behavior checks and shows the saved Java scenario counts separately.
 
 ## Layout
 
-```
-src/components.js          Web Components for navigation and switches
-src/mechanical.js          Carousel, panel, progress and their simulation clock
-src/engine.js              World (3D tick engine) and shared sub-circuits: addLatch, addSequencer
-src/render.js              Renderer: front + top faces, sprites, depth tint and ghosting, entities; nav wall (makeNavView)
-src/catalogue.js           Registry: metadata, params, controls, build(), monitor(), tests
-src/contraptions/          Builders: logic.js, scenes.js, door.js, pistondoor.js, hidden.js, plaque.js, launcher.js, shuttle.js
-pages/                     Catalogue site (hash-routed, single file after build)
-test/run.js                Test runner
-build.py                   Inlines everything into dist/catalogue.html; builds redstone-ui.js and the full redstone.js API
+```text
+src/engine.js             World, block behavior, scheduled events and projectile motion
+src/contraptions/         Physical layouts shared by tests and rendering
+src/machines.js           Common factories for the five Web Components
+src/catalogue.js          Circuit metadata, parameters, controls and monitors
+src/render.js             Live circuit renderer
+src/textures.js           Original pixel art shared by the renderer and compiler
+compiler/                 Capture verified traces, compact tracks and bundle the UI
+ui/                       Five controls, playback clock, sampling and canvas drawing
+pages/                    Catalogue layout, router and component guides
+test/                     Behavior, browser and package checks
+validation/               Project-only Java Edition comparisons and reviewed checksums
+build.py                  Assembles the HTML guide and browser bundles
 ```
 
 ## Catalogue
@@ -160,6 +194,7 @@ build.py                   Inlines everything into dist/catalogue.html; builds r
 | | XOR gate (`xor-gate`) | lever A, lever B | A XOR B | |
 | | Torch RS latch (`rs-latch`) | set, reset | Q | |
 | | T flip-flop (`t-flip-flop`) | button | toggling output | |
+| | Copper bulb toggle (`bulb-toggle`) | lever | stored bit | |
 | | Open/close sequencer (`sequencer`) | lever | P1, P2, P3 | |
 | Clocks & pulses | Observer pulse (`observer-pulse`) | lever | 1-tick pulse per change | |
 | | Rising-edge detector (`edge-detector`) | lever | 1-tick pulse on rising edge | |
@@ -167,6 +202,8 @@ build.py                   Inlines everything into dist/catalogue.html; builds r
 | | Repeater delay line (`delay-line`) | lever, repeater delays | lamp per stage | stages |
 | Signals | Comparator fill reader (`comparator-reader`) | barrel fill | signal 0 to 15 | fill |
 | | Comparator subtractor (`comparator-subtractor`) | barrel A, barrel B | A - B, or A unless B is stronger | a, b, mode |
+| Inventory | Hopper transfer (`hopper-transfer`) | locking lever | inventory counts, lamp | |
+| | Dropper feed (`dropper-feed`) | button | inventory counts, lamp | |
 | Sensors | Sculk presence latch (`sculk-latch`) | vibrations, reset | Q (latched) | |
 | Reveals | Pull-down cover reveal (`plate-reveal`) | pressure plate | one row revealed | width |
 | Flying machines | Carousel shuttle (`shuttle`) | lever | dock and observer positions | |
@@ -175,96 +212,62 @@ build.py                   Inlines everything into dist/catalogue.html; builds r
 | Doors | 2x2 piston door (`piston-door-2x2`) | lever | 2x2 passage | |
 | | Flush 2x2 hidden door (`hidden-2x2`) | lever or sculk latch, reset | 2x2 passage | trigger |
 | | Hidden plaque (`hidden-plaque`) | lever or sculk latch, reset | text bands | width, bands, trigger |
-| Navigation | Ender pearl launcher (`pearl-launcher`) | button per item | item launched toward the viewer | items |
+| Navigation | Ender pearl launcher (`pearl-launcher`) | button per bay | projectile impact and three notes | items |
 
 The catalogue site lists the same entries with timing, footprint, part counts, notes, and a live bench.
-
-The navbar preview uses `buildHiddenLauncherNav(n)`, drawn by `RSR.makeNavView` at real block scale: barrels, wall blocks, pistons and slime are all one block. It uses the bench renderer and sprites, like the hidden plaque: front and top faces, and darker tint for blocks set back in the wall. Each destination is an ender pearl stasis chamber on a note-block wall that has an interior: a water block in front of the wall, standing on soul sand (an upward bubble column that holds the pearl), with a dispenser holding a bucket in the wall directly behind the water, a sticky piston holding the soul sand out, a stone button on the wall above, and its label above that. Its upward and eastward sticky pistons and their slime blocks wait 2 blocks inside the wall, behind stone covers. On release, the covers are pulled 1 block back into the wall, then move two cells aside into pockets inside the wall. A hidden carriage then pushes the pistons and slime 3 blocks forward, so they stand 1 block proud of the wall. Pressing the button (it stays in for 10 ticks, like a stone button) releases the pearl: the piston pulls the soul sand into the wall, so the bubble column stops and the pearl starts to sink, then the dispenser scoops up the water with its empty bucket (a bucket-fill sound) and the pearl falls 2.375 blocks onto the lower slime block, 3 below the chamber. After the launch the soul sand is pushed back out and the dispenser pours the water back (a bucket-empty sound), ready for the next pearl. In water a pearl slows by 0.8 per game tick, as in the game. Each launch piston is fired by a redstone block that rides out with it two cells behind, then moves into the cell directly behind the piston (in depth, inside the wall) to power it. The up piston fires first, then the side piston one tick later; the side piston, in line with the chamber and left of the column, pushes the rising pearl east in front of the chamber, sending it up and to the right. The redstone blocks then move back and the launch pistons retract. The redstone block is drawn dimmed and only shows through the open parts of the extended piston. The two slime blocks are never face to face: slime sticks to slime, so if they touched, one piston would drag the other's slime and break the launcher. With both extended, one row of air still separates them. That is why the lower slime must sit 3 below the barrel: any higher and it would meet the side slime. Both pistons retract, the carriage withdraws, and the covers return flush. In the game a slime block moved by a piston drags every movable block it touches. The wall is a music wall: note blocks, which pistons can move, so they serve as covers; every wall block a slime block touches is a jukebox instead, which looks nearly the same but can't be moved, so slime slides past it. Parked covers sit where no slime block reaches them. Each cover move powers its note blocks: a rising chord in that barrel's own key as the launcher opens, a falling one as it closes, with note particles colored by pitch as in the game. The sound is synthesized with the Web Audio API (a plucked harp tone, F#3 to F#5) and is skipped when reduced motion is preferred. The cover, carriage and redstone block moves are direct block moves standing in for a hidden extender, because a covered recess needs 3 blocks of travel, more than one piston can push. The launch is real redstone block, piston and slime contact. The engine records where the pushing slime face meets the pearl, and the renderer holds the pearl still until the slime visibly reaches it, so it never starts moving before it is hit. Flight uses the Java 1.11–1.21.1 pearl update order: position, 0.99 drag, then 0.03 downward acceleration per game tick ([reference model](https://github.com/LegendsOfSky/PearlCalculatorCore/blob/main/PearlCalculatorLib/PearlCalculationLib/Entity/PearlEntity.cs)). The pearl is drawn on a page overlay, so it flies past the edge of the wall and off the screen. When its sprite leaves the viewport, it lands: the old dimension-change screen (dark dirt, "Downloading terrain") shows for half a second while the destination page loads. Collisions and slime impulses use the simplified engine; the water holding in front of the wall and a new pearl appearing in stasis after each launch are website simplifications. The catalogue's standalone `buildLauncherNav(n)` remains the independently wired launcher example, and `buildSharedLauncherNav(n)` remains available for a shared rail layout.
 
 ## Using an entry
 
 ```js
 const entry = Catalogue.entries.find(e => e.id === 'split-door');
 const c = entry.build({ width: 8, cargo: 2, trigger: 'lever' });   // { world, box, io, ... }
-c.io.lever.on = true;                    // inputs are block objects
-setInterval(() => c.world.tick(), 100);  // 1 redstone tick = 100 ms
-RSR.makeView(stageElement, c);           // render (browser)
+const view = RSR.makeView(stageElement, c);
+c.world.run(5); // settle the circuit before the first input
+c.io.lever.on = true;
+const clock = setInterval(() => {
+  c.world.tick();
+  view.draw(performance.now());
+  if (c.world.t >= 100) clearInterval(clock);
+}, 100);
 ```
 
 In another page, load `dist/redstone.js` (one script tag). It defines `RS`, `Logic`, `Scenes`, the `build*` functions, `Catalogue` and `RSR`. In Node, `require('@erovelli/redstone')` returns the catalogue and `require('@erovelli/redstone/engine')` the engine.
 
-Inputs: levers (`on`), buttons and plates (`on`; the caller releases them after 10 or 30 ticks), sculk sensors (`world.vibrate(x, y, z)`), barrels (`fill`), repeaters (`delay`).
+Toggle a lever with `lever.on = !lever.on`. Use `world.press(button)` for a stone button, `world.stand(plate, occupied)` for a pressure plate and `world.vibrate(x, y, z)` for footsteps. Barrels expose `stacks` and a `fill` convenience property. On a launcher, call `c.release(c.items[index])` to time the button press. A new pearl comes from `c.restock(c.items[index])`.
 
-## Entry schema
+The core catalogue exports the entries, categories and defaults. Project tests reside in `test/catalogue.js`. Applications that used `Catalogue.runTests` or `Catalogue.testsOf` from an earlier release should use the repository test runner for those checks.
 
-```js
-{
-  id, name, category, summary,
-  inputs: [String], outputs: [String], timing: String, notes: [String],
-  params:   [{ key, label, min, max, def } | { key, label, options, def }],
-  controls: [{ kind: 'lever'|'button'|'plate'|'walk'|'repeaters'|'action', io?, label?, fn? }],   // params get sliders automatically
-  build(params) -> { world, box: [x0,x1,y0,y1,z0,z1], io: { name: block }, ... },
-  monitor?(built) -> { label: value },        // extra live rows on the bench
-  tests: [{ name, fn() -> boolean }],
-  depth?, plaque?                              // renderer hints (peel and tilt controls, plaque layers)
-}
-```
+## Add a mechanical component
 
-## Adding an entry
+1. Build a physical circuit in `src/contraptions/` using the engine's blocks. Expose the inputs and the condition that signals completion. Keep host-side navigation, sound and user content separate from block movement.
+2. Register the build and its documented parameters, controls and monitors in `src/catalogue.js`. Share any Web Component factory through `src/machines.js`.
+3. Add repeatable behavior checks to `test/catalogue.js` and a physical interaction with independent expected results in `validation/scenarios.js`. Add new block mappings and reference observations as needed. A missing scenario or an unknown block fails validation.
+4. Mark the scenarios used for playback with `animation`. Record their poses and completion events in `compiler/record.js` and check them in `validation/playback.mjs`. Keep all imports from the engine inside the compiler or project code.
+5. Implement the Web Component in `ui/`, register it in `ui/index.mjs` and list any new browser files in `compiler/build.js`. Add a preview to `pages/library.js` and exercise the element in `test/components.html` and `test/playback.html`.
+6. Run `npm run validate:record` and review the reference diff. Then run the release checks below.
 
-1. Write a builder in `src/contraptions/` that returns `{ world, box, io }`. Coordinates: x east, y toward the viewer, z up. Place a ground layer at z = -1.
-2. Register it in `src/catalogue.js` with metadata, params, controls, and at least one test that drives inputs and asserts outputs. If the `timing` string gives tick counts, add a test that asserts them.
-3. If it can be repeated (doors, launchers), test that a full cycle returns every block to its starting state.
-4. If it is a new file, add it to `parts` in `build.py` and a placeholder in `pages/catalogue.html`.
-5. Run `npm test`.
+## What authenticity covers
 
-Every entry also gets generic tests from `testsOf(entry)`: it is built through `build(params)` at each parameter's min, default and max (and every option), and `box`, `io`, `controls` and `monitor` must be consistent. Entries with a `lever` control must return every block to its start after two on/off cycles at each of those settings.
+The [validation harness](validation/README.md) runs every documented combination of build parameters, plus targeted tests of timings and failure cases. At every 50 ms game tick it compares block states, wire connections, signals, piston travel, inventory slots, and projectile position, velocity and survival. Mechanisms that cycle must return to their starting blocks.
 
-## Engine model
+One `world.tick()` spans two 50 ms game ticks. Use `world.gameTick()` to advance just one of them. The simulation includes stepped dust, repeater locks, torch burnout, comparator inventory reads, Java quasi-connectivity, piston block dropping, the 12-block push limit, moving observers, slime and honey adhesion, wool occlusion and bubble-column projectile motion.
 
-- 1 redstone tick = 100 ms = 2 game ticks.
-- Dust: level 15 at the source, minus 1 per block. Powers what it points into.
-- Torches flip 1 tick after their block changes and strongly power the block above them (torch towers). Repeaters delay 1 to 4 ticks on both edges.
-- Comparators compare (pass the rear unless a side is stronger) or subtract (rear minus side). Side inputs are dust, repeaters and comparators.
-- Observers pulse (on at +1, off at +2) when the watched block changes or when they are moved.
-- Pistons push at most 12 blocks. Extensions resolve before retractions within a tick. Blocks moved this tick are in motion and cannot be grabbed by other pistons.
-- Slime and honey drag movable neighbors, but not each other. Slime conducts power; honey does not.
-- A sticky piston that retracts 1 tick after pushing leaves its blocks behind (block dropping).
-- Sculk sensors hear vibrations within 8 blocks unless wool lies on the line. Vibrations travel about 1 block per game tick. Active 15 ticks, cooldown 5.
-- Redstone blocks are movable power sources.
-- Item entities use Java item physics (gravity 0.04, drag 0.98, ground friction 0.6 per game tick). A slime block moved by a piston into an item sets its velocity in the push direction. Trapdoors open while powered.
-
-## Accuracy and simplifications
-
-- Updates run per redstone tick in a fixed order. Java's block-event queue, update order, and 0-tick behavior are not modeled, so contraptions that depend on same-tick ordering may behave differently in the game.
-- Not modeled: quasi-connectivity, dust on slopes, dust powering the block beneath it, torch burnout, container reading other than barrels, hoppers, droppers, and most other blocks.
-- Some builders use wiring links (`world.floor`: a feed block strongly powers listed cells) to stand in for vertical or buried wiring. They predate torch towers; each entry's notes say where. The 2x2 piston door uses none.
-- Sculk signal strength is approximated from distance. Frequency outputs are not modeled. Vibration sources are pistons, buttons, levers, and explicit `vibrate` calls.
-- Items are points with simple per-axis collision. Trapdoors are immovable top-half trapdoors.
-- Rendering is a fixed oblique projection showing front and top faces.
-
-## Known constraints
-
-- Touching flying-machine columns must move in lockstep. Offset neighbors line slime up against non-sticky blocks and stick together.
-- A fully hidden flush opening is at most 2 blocks tall (or 2 wide), because each brick must slide into an empty neighbor after pulling in.
-- A sculk sensor must be more than 8 blocks from the pistons it drives, or the machine hears itself. Wool blocks a reset button's vibration.
-- Dust next to a strongly powered block picks up power. Use a repeater as a diode where that would create feedback.
-- Two pistons cannot both push one slime plate: the first drags the second. Drive one through a honey spacer and retract it a tick earlier.
-- Seeing 3 blocks deep through a 2-tall slot requires a low camera tilt.
+The checks establish agreement for the tested builds, inputs and edition. Arbitrary constructions, all possible timings of simultaneous user actions, multiplayer behavior, world generation and general fluid flow are outside that scope. Rendering, sound synthesis, click timing, supplying a fresh pearl, routing and HTML accessibility are browser responsibilities.
 
 ## Release a version
 
 The primary distribution channel is [npm](https://www.npmjs.com/package/@erovelli/redstone). GitHub Releases mirror the tested archive, browser scripts and checksums. Main builds deploy the docs to GitHub Pages.
 
-1. Update the version in `package.json` and merge into main. Run `npm test && npm run build && npm run test:package` for a local rehearsal. The installable archive is `release/redstone.tgz`.
-2. Tag that commit with the matching stable version. For example, for a new version of `0.1.1`:
+1. Update the version in `package.json` and `package-lock.json` and merge into main. Run `npm run validate && npm run build && npm run test:package` for a local rehearsal. The installable archive is `release/redstone.tgz`.
+2. Tag that commit with the matching stable version. Use the version from the manifest.
 
    ```sh
-   git tag -a v0.1.1 -m "Redstone 0.1.1"
-   git push origin v0.1.1
+   version=$(node -p "require('./package.json').version")
+   git tag -a "v$version" -m "Redstone $version"
+   git push origin "v$version"
    ```
 
-3. GitHub Actions checks the version, runs engine and browser tests and installs the archive in a clean consumer. The publish job verifies checksums and publishes that archive with provenance. A separate job creates the GitHub Release. If only that last job fails, rerun failed jobs so the published version stays untouched.
+3. GitHub Actions checks the version, runs live Java Edition comparisons and browser tests and installs the archive in a clean consumer. The publish job verifies checksums and publishes that archive with provenance. A separate job creates the GitHub Release. If only that last job fails, rerun failed jobs so the published version stays untouched.
 
 ### Maintainer setup
 

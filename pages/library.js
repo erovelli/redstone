@@ -13,11 +13,11 @@ const components = [
     options:[
       ['label','Names the navigation landmark. Keep link text short to fit the plaques.'],
       ['current','Use the literal href of a link to mark it active. Otherwise the full browser URL determines the active link.'],
-      ['muted','Silence note blocks and bucket sounds.'],
+      ['muted','Silence the three note blocks.'],
       ['redstone-navigate','Fires on landing. Call preventDefault() to handle the route yourself. The event detail includes href, link and index.'],
-      ['cancel()','Cancel pending navigation while the launcher resets.']
+      ['cancel()','Stop playback and reset the wall without navigating.']
     ],
-    note:'This preview keeps you on the page and highlights the destination. In your app, replace the hrefs with your own links. Reduced motion skips the flight.',
+    note:'This preview keeps you on the page and highlights the destination. In your app, replace the hrefs with your own links. Reduced motion resolves the flight immediately.',
     js:`const nav = document.querySelector('redstone-nav');
 nav.addEventListener('redstone-navigate', event => {
   console.log(event.detail.href);
@@ -49,7 +49,7 @@ lights.addEventListener('change', () => {
       ['label','Accessible name for the progress bar.'],
       ['value','Current amount, clamped between zero and max.'],
       ['max','Positive maximum value. Defaults to 100.'],
-      ['signal','Read the simulated comparator output from 0 to 15.']
+      ['signal','Read the recorded comparator output from 0 to 15.']
     ],
     note:'The slider here changes the value for testing. The bar exposes the precise value to assistive technology while the dust shows the nearest signal level.',
     js:`const upload = document.querySelector('redstone-progress');
@@ -60,12 +60,11 @@ upload.value = 80;`
     summary:'Reveal hidden content behind a retracting wall.',
     terms:'accordion disclosure collapse collapsible details expand',
     html:`<redstone-panel label="What’s behind the wall?">
-  <p>Three banks of sticky pistons open the passage.</p>
+  <p>Slime and honey lift the top row and lower the bottom one.</p>
 </redstone-panel>`,
     options:[
       ['label','Text on the button that controls the panel.'],
       ['open','Boolean attribute and property. Changes during motion wait until the current cycle finishes.'],
-      ['cutaway','Show the pistons, the three sequencer outputs and the tick count.'],
       ['toggle','Fires when the requested state has settled.']
     ],
     js:`const panel = document.querySelector('redstone-panel');
@@ -120,16 +119,20 @@ function example(c, full=false){
   const controls = {
     switch:'<output></output>',
     progress:'<div class="adjust"><input aria-label="Preview progress" type="range" value="60"><output>60%</output></div>',
-    panel:'<label><input type="checkbox" data-cut> Cutaway</label>',
-    carousel:full?'<div class="adjust"><label><input type="checkbox" data-manual> Manual ticks</label><button type="button" data-step disabled>Step +1t</button></div>':''
+    panel:full?'':'<label><input type="checkbox" data-cut> Cutaway</label>',
   };
-  return `<div class="preview preview-${c.id}"><div>${c.html}${controls[c.id] || ''}</div></div>`;
+  const inspect=full?`<div class="inspect adjust" role="group" aria-label="Inspect the mechanism">
+    <label><input type="checkbox" data-cut> Cutaway</label>
+    <label><input type="checkbox" data-manual> Manual ticks</label>
+    <button type="button" data-step disabled>Step +1t</button>
+  </div>`:'';
+  return `<div class="preview preview-${c.id}"><div>${c.html}${controls[c.id] || ''}</div></div>${inspect}`;
 }
 function wireExamples(){
   // Mirror only public attributes. Controls for trying a demo stay on the docs page.
   function syncCode(element){
     const code = $('.live .snippet code',main);
-    if (code) code.textContent = element.outerHTML.replaceAll('=""','');
+    if (code) code.textContent = element.outerHTML.replace(' paused=""','').replaceAll('=""','');
   }
   const nav = $('redstone-nav',main);
   if (nav){
@@ -145,27 +148,25 @@ function wireExamples(){
     power.onchange = () => { show(); syncCode(power); };
     show();
   }
-  const slider = $('.preview-progress input',main);
+  const slider = $('.preview-progress input[type=range]',main);
   if (slider) slider.oninput = () => {
     const bar = $('redstone-progress',main);
     bar.value = slider.value;
     syncCode(bar);
     $('.preview-progress output',main).textContent = slider.value+'%';
   };
-  const cut = $('[data-cut]',main);
+  const cut=$('[data-cut]',main);
   if (cut){
-    const panel = $('redstone-panel',main);
-    cut.onchange = () => { panel.toggleAttribute('cutaway',cut.checked); syncCode(panel); };
-    panel.addEventListener('toggle',()=>syncCode(panel));
-  }
-  const manual = $('[data-manual]',main);
-  if (manual){
-    const carousel = $('redstone-carousel',main), step = $('[data-step]',main);
-    manual.onchange = () => { carousel.paused = manual.checked; step.disabled = !manual.checked; };
-    step.onclick = () => carousel.step();
+    const element=$('.live .preview>div>:first-child',main)||$('redstone-panel',main);
+    cut.onchange=()=>{ element.cutaway=cut.checked; syncCode(element); };
+    element.addEventListener('toggle',()=>syncCode(element));
+    const manual=$('[data-manual]',main), step=$('[data-step]',main);
+    if (manual){
+      manual.onchange=()=>{ element.paused=manual.checked; step.disabled=!manual.checked; };
+      step.onclick=()=>element.step();
+    }
   }
 }
-
 function pageHome(){
   setActive('home');
   document.title = 'Components · Redstone';
@@ -183,12 +184,15 @@ function pageGuide(c){
   setActive('ui-'+c.id);
   document.title = c.name+' · Redstone';
   const options = c.options.slice();
-  if (['panel','carousel'].includes(c.id)) options.push(['paused, step()','Pause before activating the control, then advance one tick per step().'],['busy, ticks','Read whether the mechanism is moving and the current tick count.']);
+  options.push(['cutaway','Show the wiring or signal readout for this mechanism.'],
+    ['paused, step()','Pause, use the control, then call step() to advance one redstone tick.'],
+    ['busy, ticks','Read whether a transition is pending and how many ticks it has run.']);
   const next = components[(components.indexOf(c)+1)%components.length];
   main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Components</a> / ${c.name}</nav>
     <h1>${c.name}</h1><p class="intro">${c.summary}</p>
     <div class="live">${example(c,true)}${snippet(c.html)}</div>
     ${c.note?`<p>${c.note}</p>`:''}
+    <p class="small muted">This preview plays the same animation your site imports. The project checks its source circuit against ${reference.edition}. <a href="#/tests">See the validation scope</a></p>
     <p>Import <code>@erovelli/redstone/ui</code> once in your app. <a href="#/start">Setup instructions →</a></p>
     <section><h2>API reference</h2><dl class="api">${options.map(([key,info])=>`<div><dt><code>${key}</code></dt><dd>${info}</dd></div>`).join('')}</dl></section>
     <section><h2>JavaScript</h2><p>Run after the component script loads.</p>${snippet(c.js,'JavaScript')}</section>
@@ -200,7 +204,7 @@ function pageStart(){
   setActive('start');
   document.title = 'Getting started · Redstone';
   main.innerHTML = `<h1>Getting started</h1>
-    <p class="intro">One browser script registers all five custom elements. It includes the simulation, block textures, styles and sounds.</p>
+    <p class="intro">One minified script registers all five custom elements. It includes verified animations, pixel art, styles and sound cues. Your site runs no redstone simulation and needs no extra asset requests.</p>
     <section><h2>Install from npm</h2>
     ${snippet('npm install @erovelli/redstone','Terminal')}
     <p>Import once in your browser entry point. In Astro, use a plain script in your shared layout, outside the frontmatter.</p>

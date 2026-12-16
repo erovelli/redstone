@@ -15,13 +15,16 @@ function buildShuttle(){
   // Both stations receive the same pulse. Only the docked piston is adjacent.
   const stations = [[1,-1,0],[6,-1,1]];
   for (const cell of stations) world.put(...cell,'obsidian',{station:true});
-  const lever = world.put(0,3,0,'lever',{att:'D',on:false});
-  world.put(1,3,0,'observer',{d:'W'});
-  world.put(2,3,0,'repeater',{d:'E',delay:1});
-  world.put(3,3,0,'obsidian',{feed:true});
-  for (let x=0;x<=3;x++) world.put(x,3,-1,'ground');
-  world.floor.push({feed:[3,3,0],cells:stations});
+  // A step in the dust line carries the pulse up to the return station.
+  const supported = (x,y,z,t,o) => {
+    world.put(x,y,z-1,'obsidian');
+    return world.put(x,y,z,t,o);
+  };
+  for (let x=1;x<=6;x++) supported(x,-3,x>=5?1:0,'dust');
+  for (const [x,y,z] of stations) supported(x,y-1,z,'repeater',{d:'S',delay:1});
+  supported(2,-4,0,'observer',{d:'N'});
+  const lever = supported(2,-5,0,'lever',{on:false,att:'D'});
   const docked = x => left.x===x && right.x===x+3 && !east.ext && !west.ext;
-  return {world, lever, left, right, east, west, docked, box:[-1,8,-1,3,-1,1]};
+  return {world, lever, left, right, east, west, docked, stations, box:[-1,8,-5,0,-1,1]};
 }
 if (typeof module !== 'undefined') module.exports = {buildShuttle};

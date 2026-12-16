@@ -1,0 +1,12 @@
+button{ width:100%; padding:.8em 1em; text-align:left; border:0; background:#242227; color:#fff6df }
+button::after{ float:right; content:'+' }
+button[aria-expanded=true]::after{ content:'−' }
+.stage{ background:#19171e }
+.wall{ display:grid; background:#19171e; color:#fff6df }
+.stage,.content{ grid-area:1/1; min-width:0 }
+.stage{ align-self:start; margin:0 }
+.content{ position:relative; align-self:center; margin:0 6.25%; padding:.65em; overflow-wrap:anywhere }
+:host([cutaway]) .content{ grid-area:auto; margin:0 }
+:host([cutaway]) .stage{ grid-area:auto }
+.content:not([hidden]){ background:#19171e }
+output{ display:block; padding:.6rem; background:#242227; color:#fbeabf; font:12px/1.5 monospace }

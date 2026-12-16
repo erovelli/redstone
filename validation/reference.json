@@ -1,0 +1,131 @@
+{
+  "edition": "Java Edition 26.3",
+  "components": {
+    "redstone-switch": "lever-lamp",
+    "redstone-progress": "comparator-reader",
+    "redstone-carousel": "shuttle",
+    "redstone-panel": "hidden-plaque",
+    "redstone-nav": "pearl-launcher"
+  },
+  "entries": {
+    "lever-lamp": {
+      "scenarios": 3,
+      "sha256": "8c9b6b0af63f90949b9ecd5c37183a9d968ca19c4babf5b720b2411c7ce1e4de"
+    },
+    "inverter": {
+      "scenarios": 2,
+      "sha256": "70576b9944db3fa870315b8315630b376212575b46fd4c474fcfb300638fd7a2"
+    },
+    "or-gate": {
+      "scenarios": 1,
+      "sha256": "5ea9293cbf65ccbd7bd4b8d9206aa457088b1a7ddc3c087f826b9eb7e67eb275"
+    },
+    "and-gate": {
+      "scenarios": 1,
+      "sha256": "07fa1a4d75292c259b459b1cfa664fed0c825b418ac54dc001822198ccff8d9b"
+    },
+    "xor-gate": {
+      "scenarios": 1,
+      "sha256": "2c198b9c0e0bccc1ac15ba714aaa7d6ead98c87bbafc9420187d505e5b6c8097"
+    },
+    "rs-latch": {
+      "scenarios": 1,
+      "sha256": "66906c1cd9e75292910dee81eac29974667938811ec6a0a5a5484a9ea9ea68b4"
+    },
+    "t-flip-flop": {
+      "scenarios": 1,
+      "sha256": "d47b4e6d3fc9cbc829bf42aa45d1e36cd134f43380729ecaefed35ad48cdda25"
+    },
+    "sequencer": {
+      "scenarios": 1,
+      "sha256": "17adde6f832ad2cb5303d12a076e6cb573806b417dc700abd200c09461b797f7"
+    },
+    "observer-pulse": {
+      "scenarios": 2,
+      "sha256": "ef7ade66f0ad21e6a0eed76033407afa47ef33c786eec3c010b751aa99a84ca2"
+    },
+    "edge-detector": {
+      "scenarios": 1,
+      "sha256": "7be9c074ec9e51ad3dfa96a9546a367b26b092937e57a979968d9ddd24d8181a"
+    },
+    "torch-clock": {
+      "scenarios": 1,
+      "sha256": "0551d799ebc4dc6e1943f2530f97f1ed43f53028f9cf1cb2abf7964e57320993"
+    },
+    "delay-line": {
+      "scenarios": 6,
+      "sha256": "a3bd661eec777d9b170c29747543432a71f4dacb787dd59c0bd6262d7b36554e"
+    },
+    "comparator-reader": {
+      "scenarios": 19,
+      "sha256": "c3c169a2da917b2913863cb402b758105e6b91a02422ac52d35e0f035e4698d6"
+    },
+    "comparator-subtractor": {
+      "scenarios": 512,
+      "sha256": "fa9f2dbbcb0bc32771e92991c507d98222ef8305227025d452f80f88593d8b5b"
+    },
+    "sculk-latch": {
+      "scenarios": 11,
+      "sha256": "4ed8a1f0b3c2dfca5527269f927a8a38170651e85a56f5ebdbfc6c1524546ea8"
+    },
+    "plate-reveal": {
+      "scenarios": 13,
+      "sha256": "5814460e04ebca5ca3ab8a075c4380338abffaee8abab8633f8c56232ff2d6cf"
+    },
+    "shuttle": {
+      "scenarios": 3,
+      "sha256": "ac405e01d31e52e79cc3674360d989de7e2c0ab6c332245d56a96a4a78670d40"
+    },
+    "flying-machine": {
+      "scenarios": 4,
+      "sha256": "6ff1b6e5a947966056c594c13739c709641df76c669642e0897773100ac38aed"
+    },
+    "split-door": {
+      "scenarios": 120,
+      "sha256": "35316d08953fc5a3150131e980902499b3579b4cf0da59a23cf0d903fe0272b0"
+    },
+    "piston-door-2x2": {
+      "scenarios": 3,
+      "sha256": "57adf94e227acc8af69500c0c8ca93eff0b6a214b2e22351c8eb1103bb46426e"
+    },
+    "hidden-2x2": {
+      "scenarios": 3,
+      "sha256": "8e868cf49d53996c11b7b35e22346251d7f069164b61a5ba661a879f951088c8"
+    },
+    "hidden-plaque": {
+      "scenarios": 104,
+      "sha256": "d8768d74d01a6e67ef3a3fb11c6e66c7d2b2f8403425ace0364906ae5d3cf3f6"
+    },
+    "bulb-toggle": {
+      "scenarios": 1,
+      "sha256": "e043d19334f423f89fec001f864a3b0af47a040897b6054beccc56b9a83bdd93"
+    },
+    "hopper-transfer": {
+      "scenarios": 2,
+      "sha256": "53193ae469f9943074e1c10679d21c12c837e581bbd928b7b50cbfbd9cb95c88"
+    },
+    "dropper-feed": {
+      "scenarios": 2,
+      "sha256": "70c4cf76ed6b67cb5ddace8e9ea62a9c8736f8a0c943285f516b04f746b7dc6f"
+    },
+    "pearl-launcher": {
+      "scenarios": 30,
+      "sha256": "62b3e9802caa3c6982a7a4a3978cfe9d8b399f8c2be26f378a17d4af67a6a89b"
+    }
+  },
+  "animations": {
+    "sources": {
+      "lever-lamp": "b1e9531a1c0659ff1372f7d5c2237a66a888f03c10318a835c7ecdc67bce85da",
+      "shuttle/immediate-return": "245c450cee4223ff0235f33e0e405e3e49244740f15836828d58bdbfd908be76",
+      "hidden-plaque/14/1/lever/immediate-return": "cabb8265d3f59eff9c65a2edc4cc4b39e2ecde0d306db0201db9d34105c0206e",
+      "pearl-launcher/6/ui-1": "259fc3c0aac8c8eb7410a29b435a1cfcdb81c958f7664ce8274a1344b76350ae",
+      "pearl-launcher/6/ui-2": "e082afa9e03dfa448e23739c1811b9d9e01f263004fdba332f84e3e13200b5e0",
+      "pearl-launcher/6/ui-3": "94fa8ae3575bf513c56f6d31e5e0ca280b47298db9807874053bc2750b9aa25b",
+      "pearl-launcher/6/ui-4": "16a8e414d5ab94bf895c76e63c85987421eb86db7d5cfe45ad120577a94752e0",
+      "pearl-launcher/6/ui-5": "be75a5bfd251563734ea76fb6e6b2b7afb51be877efe417ebc0fe1943e00ae29",
+      "pearl-launcher/6/ui-6": "998a2b41356ae69afee38e4883959593dce2939238ca7fcc5562b5618ad35a1c",
+      "comparator-reader/ui-transitions": "6419bb3d911ac65ce4a19ea8495d06a418fbe702b657f999a3875fc55c8946d7"
+    },
+    "sha256": "a4ecbedf4bdd6a5ff8fb315a63e7f2b38b9ce986ad403740b7b4c3670165f964"
+  }
+}

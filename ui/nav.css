@@ -1,0 +1,20 @@
+:host{ display:block; min-width:0; }
+.scroll{ overflow-x:auto; }
+/* The wall is drawn at real block scale: one block per barrel, piston or slime block. */
+#launch-stage{ position:relative; margin:0 auto; height:var(--closed); overflow:hidden; transition:height .28s ease; }
+:host([cutaway]) #launch-stage, #launch-stage.open{ height:var(--open); }
+#launch-stage canvas{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }
+/* Labels are small versions of the hidden plaque's text bands. */
+.pad{ position:absolute; z-index:2; display:block; text-decoration:none; }
+.pad span{ position:absolute; left:50%; top:12.5%; transform:translate(-50%,-50%); display:block; padding:0 calc(var(--b) * .16); line-height:max(14px,calc(var(--b) * .65)); background:#1d1a22; box-shadow:inset 0 0 0 2px #2c2833; font-family:var(--redstone-label-font,"Arial Narrow",sans-serif); font-weight:400; font-size:clamp(11px, calc(var(--b) * .48), 17px); color:#efe6d4; white-space:nowrap; max-width:100%; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis; }
+.pad::after{ content:''; position:absolute; left:40%; top:25%; width:20%; height:75%; box-sizing:border-box; }
+.pad:hover::after{ background:rgba(255,255,255,.14); }
+.pad:hover span, .pad[aria-current="page"] span{ color:#ffd56e; font-weight:600; }
+.pad.launching::after, .pad[aria-current="page"]::after{ outline:2px solid var(--redstone-accent,#ffd56e); outline-offset:1px; }
+.pad:focus-visible{ outline:none; } .pad:focus-visible::after{ outline:2px dashed var(--redstone-accent,#ffd56e); outline-offset:2px; }
+@media(prefers-reduced-motion:reduce){ #launch-stage{ transition:none; } }
+.launch-hint{ margin:6px 0 8px; text-align:center; font-size:.7rem; color:inherit; }
+#pearl-sky{ position:fixed; left:0; top:0; z-index:90; pointer-events:none; image-rendering:pixelated; }
+#terrain{ position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; background-color:#211810; background-size:64px 64px; image-rendering:pixelated; box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.62); }
+#terrain[hidden]{ display:none; }
+#terrain p{ margin:0 0 12vh; font-family:var(--redstone-display,monospace); font-weight:500; font-size:26px; color:#fff; text-shadow:3px 3px 0 #3f3f3f; }

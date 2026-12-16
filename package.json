@@ -1,7 +1,7 @@
 {
   "name": "@erovelli/redstone",
-  "version": "0.1.1",
-  "description": "Web Components powered by a 3D redstone tick engine, with a catalogue of tested contraptions.",
+  "version": "0.2.0",
+  "description": "Mechanical Web Components with compiled redstone animations and a separate simulation engine for development.",
   "main": "src/catalogue.js",
   "exports": {
     ".": "./src/catalogue.js",
@@ -9,7 +9,10 @@
     "./ui": "./dist/redstone-ui.js"
   },
   "scripts": {
-    "test": "node test/run.js",
+    "test": "node test/run.js && node validation/verify.js --offline",
+    "validate": "node test/run.js && node validation/verify.js --live",
+    "validate:record": "node test/run.js && node validation/verify.js --record",
+    "build:ui": "node compiler/build.js",
     "build": "python3 build.py",
     "prepack": "npm run build",
     "test:package": "node test/package.js"
@@ -18,7 +21,10 @@
     "node": ">=18"
   },
   "files": [
-    "src",
+    "src/catalogue.js",
+    "src/engine.js",
+    "src/machines.js",
+    "src/contraptions",
     "dist/redstone-ui.js",
     "dist/redstone.js"
   ],
@@ -30,5 +36,8 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

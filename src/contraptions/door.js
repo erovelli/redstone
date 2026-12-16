@@ -29,21 +29,38 @@ function buildDoor(W, opts={}){
     const beam = [x,3,b.z+sh];                      // beam block in front of the parked S2
     w.put(...beam,'obsidian',{station:true}); s2.push({ half, cell:beam });
   }
-  // floor in front, panel on it: lever -> observer -> dust -> delay columns -> feed blocks
-  const yF = 4, yC = 8; G.yMax = yC+10; G.ground = -1;
-  for (let x=0;x<Math.max(W,6);x++) for (let y=3;y<=(opts.trigger==='lever'?yC+1:yC+10);y++) w.put(x,y,-1,'ground');
-  let latch = null, lever = null;
-  if (opts.trigger === 'lever'){ lever = w.put(0,yC,0,'lever',{on:false,att:'D'}); G.yMax = yC+1; }
-  else { // sculk sensor -> torch latch -> two repeaters -> the observer
-    latch = RSx.addLatch(w, 0, yC+4);
-    w.put(0,yC+1,0,'repeater',{d:'N',delay:1}); w.put(0,yC,0,'repeater',{d:'N',delay:1}); }
-  w.put(1,yC,0,'observer',{d:'W'});
-  for (let x=2;x<6;x++) w.put(x,yC,0,'dust');
-  const col = (x, delays) => { delays.forEach((d,i)=> w.put(x,yC-1-i,0,'repeater',{d:'N',delay:d})); w.put(x,yF,0,'obsidian',{feed:true}); };
-  col(2,[1,1,2]); col(4,[4,4,4]);
-  w.floor.push({ feed:[2,yF,0], cells:[...s1.filter(s=>s.half==='top'), ...s2].map(s=>s.cell) });
-  w.floor.push({ feed:[4,yF,0], cells: s1.filter(s=>s.half==='bot').map(s=>s.cell) });
-  Object.assign(G, { world:w, lever, sensor:latch&&latch.sensor, button:latch&&latch.button, yF, yC, halves });
+  // A vertical observer chain carries a one-tick pulse to four levels.
+  // At each tap a centre-fed bus reaches every column with equal delay.
+  const X=-3, Y=1, z=L, mid=Math.floor((W-1)/2);
+  const supported=(x,y,h,t,o)=>{
+    w.put(x,y,h-1,'obsidian');
+    return w.put(x,y,h,t,o);
+  };
+  let latch=null, lever=null;
+  if (opts.trigger==='lever'){
+    lever=supported(X-1,Y,z,'lever',{on:false,att:'D'});
+  } else {
+    latch=RSx.addLatch(w,X-12,Y+2,1,{z});
+    for (let x=X-12;x<=X-1;x++) for (let y=Y;y<=Y+4;y++) w.put(x,y,z-1,'ground');
+    for (let x=X-8;x<X-1;x++) w.put(x,Y,z,'dust');
+    w.put(X-1,Y,z,'repeater',{d:'E',delay:1});
+  }
+  w.put(X,Y,z,'observer',{d:'W'});
+  for (const {cell:[,y,h]} of [...s1,...s2].filter(b=>b.cell[0]===0)){
+    const step=Math.sign(h-z), dir=y===0?-1:1;
+    for (let k=z+step;k!==h+step;k+=step) w.put(X,Y,k,'observer',{d:step>0?'D':'U'});
+    w.put(X,Y+dir,h,'observer',{d:dir>0?'N':'S'});
+    const edge=y+dir*4, d=dir===1?'N':'S';
+    for (let v=Y+2*dir;v!==edge;v+=dir) supported(X,v,h,'dust');
+    for (let x=X;x<=mid;x++) supported(x,edge,h,'dust');
+    supported(mid,y+dir*3,h,'repeater',{d,delay:1});
+    for (let x=0;x<W;x++){
+      supported(x,y+dir*2,h,'dust');
+      supported(x,y+dir,h,'repeater',{d,delay:1});
+    }
+  }
+  const box=[latch?X-12:X-1,W-1,-4,7,G.zMin,G.zMax];
+  Object.assign(G, {world:w,lever,sensor:latch?.sensor,button:latch?.button,halves,box,yMax:7});
   return G;
 }
 if (typeof module!=='undefined') module.exports = { buildDoor };

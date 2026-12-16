@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Compiled playback and live renderer</title>
+<output>Running</output>
+<div id="examples" style="width:600px"></div>
+<div id="bench"></div>
+<script>
+const result = document.querySelector('output');
+window.onerror = message => result.textContent = 'FAIL ' + message;
+</script>
+<!-- Register the actual consumer script first, then load the reference renderer. -->
+<script src="../dist/redstone-ui.js"></script>
+<script src="../dist/redstone.js"></script>
+<script>
+const examples = document.querySelector('#examples'), bench = document.querySelector('#bench');
+let frames = 0;
+function pixels(canvas){
+  return new Uint32Array(canvas.getContext('2d',{willReadFrequently:true})
+    .getImageData(0,0,canvas.width,canvas.height).data.buffer);
+}
+function compare(el,live,t){
+  const canvas = el.shadowRoot.querySelector('canvas');
+  live.paused = true;
+  live.draw(t*50);
+  const expected = live.ctx.canvas, label = el.localName+(el.cutaway?' cut':' front')+' at GT '+t;
+  if (expected.width!==canvas.width || expected.height!==canvas.height) throw Error(label+' size');
+  const a = pixels(canvas), b = pixels(expected);
+  for (let i=0; i<a.length;i++) {
+    if (a[i]!==b[i]) throw Error(label+' pixel '+i%canvas.width+','+Math.floor(i/canvas.width));
+  }
+  frames++;
+}
+function mount(tag,cut,children=''){
+  examples.replaceChildren();
+  bench.replaceChildren();
+  const el = document.createElement('redstone-'+tag);
+  el.paused = true;
+  el.cutaway = cut;
+  el.innerHTML = children;
+  examples.append(el);
+  return el;
+}
+function pair(name,cut,gap){
+  const el = mount(name,cut,'<div>One</div><div>Two</div>');
+  const g = RSMachines[el.localName].build(), w = g.world;
+  w.run(24);
+  w.gameTick();
+  let box = g.box, options = {B:48,register:false};
+  if (name==='switch') Object.assign(options,{B:24,T:17});
+  if (name==='carousel') {
+    options.T = cut ? 32 : 16;
+    if (!cut) box = [-1,8,-1,0,0,1];
+  }
+  if (name==='panel') {
+    if (!cut) box = [-1,g.W,g.F-3,g.F,1,2];
+    Object.assign(options,{
+      T:cut ? 25 : 5, skip:b=>cut ? b.t==='wall'||b.t==='obsidian' : b.plaque,
+      tint:b=>Math.min(.55,Math.max(0,g.F-b.y)*(cut ? .025 : .13))
+    });
+  }
+  const live = RSR.makeView(bench,{world:w,box},options);
+  let t = 0;
+  compare(el,live,t);
+  for (const on of [true,false]) {
+    if (name==='switch') el.checked = on;
+    if (name==='carousel') el.next();
+    if (name==='panel') el.open = on;
+    if (!el.busy) throw Error(name+' did not start');
+    const origin = on ? 0 : gap;
+    while (t<origin) { w.gameTick(); t++; }
+    g.io.lever.on = on;
+    while (el.busy) {
+      if (t>100) throw Error(name+' did not finish');
+      if (t!==origin) { w.gameTick(); t++; }
+      w.gameTick(); t++;
+      el.step();
+      compare(el,live,t);
+    }
+  }
+}
+for (const cut of [false,true]) {
+  pair('switch',cut,48);
+  pair('panel',cut,26);
+  pair('carousel',cut,48);
+  const meter = mount('progress',cut);
+  meter.max = 15;
+  for (let level=0;level<=15;level++) {
+    meter.value = level;
+    while (meter.busy) meter.step();
+    const g = RSMachines[meter.localName].build({fill:level});
+    g.world.run(5);
+    bench.replaceChildren();
+    compare(meter,RSR.makeView(bench,g,{B:48,T:34,register:false}),level);
+  }
+  const nav = mount('nav',cut,'<a href="#a">A</a><a href="#b">B</a>');
+  nav.setAttribute('muted','');
+  const g = RSMachines[nav.localName].build({items:2}), w = g.world;
+  const live = RSR.makeNavView(bench,g,{
+    B:48,cutaway:cut,register:false,overlay:document.createElement('canvas'),overlayActive:()=>false
+  });
+  w.run(4);
+  w.gameTick();
+  compare(nav,live,0);
+  nav.shadowRoot.querySelectorAll('a')[1].click();
+  for (let t=1;t<77;t++) {
+    if (t===9) w.press(g.items[1].button);
+    w.gameTick();
+    if (t%2) {
+      nav.step();
+      for (const {pearl} of g.items) pearl.visible = pearl.y>.5;
+      compare(nav,live,t);
+    }
+  }
+  nav.cancel();
+}
+examples.replaceChildren();
+bench.replaceChildren();
+if (result.textContent==='Running') result.textContent='PASS';
+console.log(frames+' canvas comparisons');
+</script>

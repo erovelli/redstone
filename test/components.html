@@ -31,7 +31,7 @@ const nav = document.querySelector('redstone-nav');
 const [power, disabled] = document.querySelectorAll('redstone-switch');
 const pad = i => nav.shadowRoot.querySelectorAll('a')[i];
 const button = el => el.shadowRoot.querySelector('button');
-check(!window.RS && !window.RSR && !window.Logic, 'private bundle');
+check(!window.RS && !window.RSR && !window.RSMachines && !window.RSControls && !window.Logic && !window.Catalogue, 'private bundle');
 let changes = 0;
 power.onchange = () => changes++;
 check(button(power).getAttribute('aria-checked') === 'true', 'initial lamp');
@@ -39,13 +39,49 @@ button(power).click();
 button(disabled).click();
 check(changes === 1 && !power.checked && !disabled.checked && button(power).getAttribute('aria-checked') === 'false', 'switch');
 check(pad(0).matches('[aria-current=page]'), 'current link');
+power.cutaway=true;
+power.paused=true;
+power.checked=true;
+check(power.busy && power.ticks===0, 'switch waits when paused');
+power.step();
+check(!power.busy && button(power).getAttribute('aria-checked')==='true','power applied');
+power.checked=false;
+power.step(); power.step();
+check(power.busy && button(power).getAttribute('aria-checked')==='true','lamp stays lit for two ticks');
+power.step();
+check(!power.busy && button(power).getAttribute('aria-checked')==='false','lamp off after four game ticks');
+check(!power.shadowRoot.querySelector('output').hidden,'switch readout');
+button(power).click();
+check(power.busy && changes===1,'paused user input waits for the lamp');
+power.step();
+check(changes===2 && power.checked,'one event after the lamp turns on');
+button(power).click();
+power.step(); power.step();
+check(changes===2 && power.busy,'no early switch event during lamp delay');
+power.step();
+check(changes===3 && !power.checked && !power.busy,'switch change after the falling edge');
+button(power).click();
+power.checked=false;
+power.step();
+check(changes===3,'a programmatic update supersedes a paused user request');
 const routes = [];
 nav.addEventListener('redstone-navigate', e => {
   routes.push(e.detail.href);
   e.preventDefault();
 });
+nav.paused=true;
+nav.cutaway=true;
+pad(1).click();
+nav.step();
+nav.cancel();
+check(!nav.busy && !routes.length && !frames.size,'cancel while paused resets without routing');
 pad(1).click();
 pad(0).click();
+check(nav.busy && !frames.size,'paused launch has no idle loop');
+for (let i=0;i<8;i++) nav.step();
+check(nav.ticks===8 && !routes.length && nav.busy,'step launch without routing early');
+nav.cutaway=false;
+nav.paused=false;
 advance(3);
 check(!routes.length && pad(1).matches('.launching'), 'wait for launch');
 advance(65);
@@ -65,18 +101,25 @@ const carousel = document.createElement('redstone-carousel');
 carousel.innerHTML = '<article>A</article><article>B</article><article>C</article>';
 document.body.append(carousel);
 carousel.paused = true;
+carousel.cutaway=true;
 let slides = 0;
 carousel.onchange = () => slides++;
 carousel.next();
 carousel.next();
-for (let t=0;t<13;t++) carousel.step();
+for (let t=0;t<20;t++) carousel.step();
 check(carousel.index===0 && carousel.busy && !slides, 'wait for the shuttle to dock');
-for (let t=0;t<3;t++) carousel.step();
+for (let t=0;t<4;t++) carousel.step();
 check(carousel.index===1 && !carousel.busy && slides===1, 'shuttle arrival');
 carousel.paused = false;
 carousel.previous();
-advance(21);
+advance(28);
 check(carousel.index===0 && slides===2, 'shuttle return');
+carousel.next();
+for (let i=0;i<24;i++) carousel.step();
+advance(30);
+check(!carousel.busy && carousel.index===1 && slides===3 && frames.size===idleFrames, 'manual finish cancels the scheduled animation');
+carousel.previous();
+advance(28);
 carousel.next();
 carousel.remove();
 check(frames.size===idleFrames, 'stop detached shuttle');
@@ -86,18 +129,19 @@ panel.textContent = 'Details';
 document.body.append(panel);
 const content = panel.shadowRoot.querySelector('#content');
 panel.paused = true;
+panel.cutaway=true;
 button(panel).click();
-for (let t=0;t<10;t++) panel.step();
+for (let t=0;t<12;t++) panel.step();
 check(content.hidden && panel.busy, 'wait for piston clearance');
 panel.step();
-check(!content.hidden && !panel.busy, 'three piston banks clear');
+check(!content.hidden && !panel.busy, 'carriages clear and the delayed branch settles');
 panel.paused = false;
 panel.open = false;
 panel.open = true;
-advance(32);
+advance(36);
 check(!content.hidden && !panel.busy, 'queued reversal');
 panel.open = false;
-advance(16);
+advance(19);
 check(content.hidden && !panel.busy, 'flush close');
 const progress = document.createElement('redstone-progress');
 document.body.append(progress);
@@ -106,10 +150,80 @@ progress.value = 18;
 check(progress.signal===6, 'scaled comparator output');
 progress.value = 100;
 check(progress.value===45 && progress.signal===15, 'limit signal');
+progress.cutaway=true;
+progress.paused=true;
+progress.value=0;
+progress.step();
+check(progress.busy && progress.signal===15 && progress.ticks===1, 'comparator schedules the next reading');
+progress.step();
+check(!progress.busy && progress.signal===0, 'comparator completed the scheduled update');
+progress.paused=false;
+progress.max=Number.MAX_VALUE;
+progress.value=progress.max;
+check(progress.signal===15,'large, finite input cannot overflow the inventory fill');
+progress.max=15;
+for (let from=0;from<16;from++) for (let to=0;to<16;to++) {
+  progress.paused=false;
+  progress.value=from;
+  progress.paused=true;
+  progress.value=to;
+  if (from!==to) {
+    progress.step();
+    check(progress.busy && progress.signal===from,'progress lost previous level '+from);
+    progress.step();
+  }
+  check(!progress.busy && progress.signal===to,'wrong progress destination '+to);
+}
+progress.value=10;
+progress.step();
+progress.value=4;
+progress.step();
+check(progress.signal===15 && progress.busy,'superseded reading is never displayed');
+progress.step();
+check(progress.signal===4 && !progress.busy,'latest progress value wins');
+for (const control of [power,nav,progress,panel,carousel]) {
+  check(!control.scene && !control.world && !control.view.world,'component owns no live machine');
+}
+
+// A seventh link repeats the first verified pitch. Capture the three actual
+// sound requests without making sound or depending on autoplay permission.
+const menu=document.createElement('redstone-nav');
+menu.paused=true;
+menu.innerHTML=Array.from({length:7},(_,i)=>'<a href="#item'+i+'">Item '+i+'</a>').join('');
+const sound=[], landings=[];
+window.AudioContext=class {
+  currentTime=0;
+  createGain(){
+    return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};
+  }
+  createBiquadFilter(){ return {frequency:{},connect(){}}; }
+  createOscillator(){
+    return {frequency:{},connect(){},stop(){},start(){
+      if (this.type==='triangle') sound.push([menu.ticks,Math.round(12+12*Math.log2(this.frequency.value/369.99))]);
+    }};
+  }
+};
+menu.addEventListener('redstone-navigate',event=>{
+  event.preventDefault();
+  landings.push([menu.ticks,event.detail.href,event.detail.index]);
+});
+document.body.append(menu);
+menu.shadowRoot.querySelectorAll('a')[6].click();
+for (let i=0;i<38;i++) {
+  menu.step();
+  if (i===7) menu.cutaway=true;
+}
+check(!landings.length && menu.busy,'long menu must wait for the collision');
+check(JSON.stringify(sound)==='[[6,6],[8,10],[9,13]]','recorded pitch, timing and no duplicate cues');
+menu.step();
+check(JSON.stringify(landings)==='[[39,"#item6",6]]','exact impact time and link');
+check(!menu.shadowRoot.querySelector('#pearl-sky').width,'release the viewport buffer on landing');
+menu.remove();
+check(!frames.size,'all idle players release animation frames');
 motion.matches = true;
 carousel.previous();
 panel.open = true;
-check(carousel.index===2 && !content.hidden && !carousel.busy && !panel.busy, 'reduced motion runs the circuit synchronously');
+check(carousel.index===2 && !content.hidden && !carousel.busy && !panel.busy, 'reduced motion commits synchronously');
 
 pad(0).click();
 check(routes.join() === '#b,#b,#a', 'reconnect and reduced motion');
@@ -118,6 +232,7 @@ other.innerHTML = '<a href="#native">Native</a>';
 document.body.append(other);
 other.shadowRoot.querySelector('a').click();
 check(location.hash === '#native', 'native navigation');
+check(sound.length===3 && !frames.size,'reduced motion is silent and schedules no animation');
 nav.firstElementChild.textContent = '<em>Text</em>';
 queueMicrotask(() => {
   check(pad(0).textContent === '<em>Text</em>' && !pad(0).querySelector('em'), 'label update');

@@ -1,0 +1,11 @@
+:host{ display:block; min-width:0 }
+[hidden]{ display:none!important }
+button{ font:inherit; color:inherit; background:none; cursor:pointer; border:1px solid currentColor; padding:.4em .75em }
+button:disabled{ opacity:.45; cursor:default }
+button:focus-visible{ outline:2px dashed currentColor; outline-offset:3px }
+.stage{ width:100%!important; height:auto!important; margin:auto }
+canvas{ display:block; width:100%!important; height:auto!important; image-rendering:pixelated; pointer-events:none }
+.machine{ background-color:#232125; background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px); background-size:18px 18px; color:#fff6df; padding:1rem }
+.bar{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; font:13px/1.4 ui-monospace,monospace }
+.bar button{ min-width:44px; min-height:40px; font-size:18px }
+.bar button:enabled:hover{ background:#ffffff20 }

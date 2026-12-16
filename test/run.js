@@ -1,5 +1,5 @@
 // node test/run.js  -> runs every catalogue entry's tests
-const C = require('../src/catalogue.js');
+const C = require('./catalogue.js');
 let pass = 0, fail = 0;
 for (const cat of C.CATEGORIES){
   console.log('\n' + cat);
@@ -8,4 +8,6 @@ for (const cat of C.CATEGORIES){
     console.log(`  ${r.every(x=>x.pass)?'PASS':'FAIL'}  ${e.name}`); r.filter(x=>!x.pass).forEach(x => console.log(`        x ${x.name} ${x.err||''}`));
   }
 }
-console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exitCode=1;
+else require('./validation');

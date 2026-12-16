@@ -75,7 +75,7 @@ footer nav{ font-size:.78rem; }
 #main:focus{ outline:none; }
 #main h1{ font-size:clamp(2rem,6vw,3.4rem); }
 .crumbs{ font-size:.76rem; color:var(--muted); margin:0 0 10px; } .crumbs a{ color:var(--muted); }
-.stats{ display:flex; gap:28px; margin:20px 0 0; } .stats dt{ font-size:.72rem; color:var(--muted); } .stats dd{ margin:0; font-family:var(--display); font-size:1.8rem; color:var(--heading); }
+.stats{ display:flex; flex-wrap:wrap; gap:14px 24px; margin:20px 0 0; } .stats dt{ font-size:.72rem; color:var(--muted); } .stats dd{ margin:0; font-family:var(--display); font-size:1.8rem; color:var(--heading); }
 .sec-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; } .sec-head h2{ margin:0; } .sec-head a{ font-size:.8rem; }
 section{ margin-top:40px; }
 .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
@@ -108,7 +108,7 @@ section{ margin-top:40px; }
 .testlist{ list-style:none; margin:0; padding:0; font-size:.8rem; } .testlist li{ padding:4px 0; } .testlist .st{ display:inline-block; min-width:7ch; font-weight:500; } .testlist code{ font-size:.72rem; }
 .spec{ display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; font-size:.8rem; margin:0; } .spec dt{ color:var(--muted); } .spec dd{ margin:0; }
 .notes, .rules{ margin:0; padding-left:1.2em; font-size:.85rem; } .rules li{ margin:0 0 8px; max-width:72ch; }
-pre{ white-space:pre-wrap; font-size:.74rem; background:var(--bg); border:1px solid var(--line); padding:10px; margin:0; }
+pre{ overflow-wrap:anywhere; white-space:pre-wrap; font-size:.74rem; background:var(--bg); border:1px solid var(--line); padding:10px; margin:0; }
 .pager{ display:flex; justify-content:space-between; gap:12px; margin-top:26px; font-size:.85rem; }
 .toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0; font-size:.8rem; }
 .table-wrap{ overflow-x:auto; }
@@ -182,6 +182,11 @@ code,pre,kbd,.label,.tick{ font-family:var(--mono) }
 input{ accent-color:var(--accent) }
 .preview-carousel article{ background:var(--bg); text-align:center; padding:10px; font:500 22px var(--display); border:1px solid var(--line) }
 .adjust button,.copy{ color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:6px 10px }
+.inspect{ flex-wrap:wrap; gap:12px; padding:12px 20px; margin:0; border-top:1px solid var(--line); font:14px var(--sans) }
+.inspect label,.inspect input{ cursor:pointer }
+.inspect input{ accent-color:var(--accent); vertical-align:middle }
+.preview ::part(readout){ font:12px/1.5 var(--mono); margin:8px 0 0; text-align:center; color:var(--muted) }
+.preview-switch ::part(readout){ max-width:175px; font-size:10px }
 .adjust button:disabled{ opacity:.5; cursor:default }
 .live .preview{ padding:32px; border-radius:10px 10px 0 0 }
 .live .snippet{ border:0; border-top:1px solid var(--line) }
@@ -254,10 +259,12 @@ footer{ padding-bottom:28px }
 <script>/*PISTONDOOR*/</script>
 <script>/*LOGIC*/</script>
 <script>/*SHUTTLE*/</script>
+<script>/*MACHINES*/</script>
 <script>/*CATALOGUE*/</script>
+<script>/*TESTS*/</script>
+<script>/*TEXTURES*/</script>
 <script>/*RENDER*/</script>
-<script>/*COMPONENTS*/</script>
-<script>/*MECHANICAL*/</script>
+<script>/*UI*/</script>
 <script>/*CATAPP*/</script>
 </body>
 </html>

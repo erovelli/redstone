@@ -1,0 +1,5 @@
+:host{ display:inline-block; vertical-align:middle }
+button{ display:block; background:none; border:0; padding:0; cursor:pointer }
+button:disabled{ opacity:.55; cursor:default }
+button:focus-visible, button:enabled:hover{ outline:2px solid var(--redstone-accent,currentColor) }
+canvas{ display:block; image-rendering:pixelated }

@@ -1,0 +1,4 @@
+.viewport{ display:grid; overflow:hidden }
+.slide{ grid-area:1/1; min-width:0; align-self:center }
+.stage{ max-width:480px; margin:1rem auto }
+.status{ text-align:center; font-size:12px; color:#e6decf }

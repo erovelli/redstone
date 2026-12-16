@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redstone standalone library checks</title>
+<output>Running</output>
+<div id="stage"></div>
+<script>
+const result=document.querySelector('output');
+window.onerror=message=>result.textContent='FAIL '+message;
+const registered=new Set();
+const define=customElements.define.bind(customElements);
+customElements.define=(tag,...args)=>{ registered.add(tag); define(tag,...args); };
+</script>
+<script src="../dist/redstone.js"></script>
+<script>
+function check(ok, message){ if (!ok) throw Error(message); }
+check(!Catalogue.runTests && !Catalogue.testsOf, 'project suite must stay out of the library');
+check(registered.size===Object.keys(RSMachines).length,'every custom element needs a machine factory');
+for (const [tag,machine] of Object.entries(RSMachines)){
+  const entry=Catalogue.entries.find(e=>e.id===machine.id);
+  check(registered.has(tag) && entry?.build===machine.build,tag+' must use a validated factory');
+}
+const stage=document.querySelector('#stage');
+for (const entry of Catalogue.entries){
+  const scene=entry.build(Catalogue.defaults(entry));
+  scene.world.run(5);
+  const view=RSR.makeView(stage,scene,{register:false});
+  view.draw(performance.now());
+  const canvas=stage.querySelector('canvas');
+  check(canvas.width>0 && canvas.height>0,entry.id+' needs a visible canvas without catalogue styles');
+  const rgba=view.ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  check(rgba.some((v,i)=>i%4===3 && v>0),entry.id+' drew no blocks');
+  stage.replaceChildren();
+}
+check(!RSR.views.length,'unregistered views stay independent of the shared clock');
+if (result.textContent==='Running') result.textContent='PASS';
+</script>

@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install locked build tools
+        run: npm ci --ignore-scripts
       - name: Check release version
         if: github.ref_type == 'tag'
         run: |
@@ -32,16 +34,22 @@ jobs:
             echo "::error::Expected a stable tag matching package.json (v$version)"
             exit 1
           fi
-      - name: Test every catalogue entry
-        run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Compare every component with Java Edition
+        run: npm run validate
       - name: Build and verify the installable package
         run: |
           npm run build
           npm run test:package
-      - name: Test Web Components
+      - name: Test Web Components, standalone circuits and playback pixels
         run: |
-          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/test/components.html" > "$RUNNER_TEMP/components.html"
-          grep '<output>PASS</output>' "$RUNNER_TEMP/components.html" || { grep '<output>' "$RUNNER_TEMP/components.html"; exit 1; }
+          for page in components library playback; do
+            google-chrome --headless --disable-gpu --dump-dom "file://$PWD/test/$page.html" > "$RUNNER_TEMP/$page.html"
+            grep '<output>PASS</output>' "$RUNNER_TEMP/$page.html" || { grep '<output>' "$RUNNER_TEMP/$page.html"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref_type == 'tag'
         with:
